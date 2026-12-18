@@ -199,7 +199,7 @@ export async function makeMovie(job: RenderJob) {
     if (!portrait) {
       ctx.drawImage(scene, 0, 0, outW, outH)
       if (overlay.falls) {
-        drawFalls(ctx, { x: 0, y: 0, w: outW, h: outH * 0.42 }, overlay.falls, t, speed)
+        drawFalls(ctx, { x: 0, y: 0, w: outW, h: outH * 0.6 }, overlay.falls, t, speed)
       }
       if (overlay.logo || overlay.brand) {
         ctx.save()

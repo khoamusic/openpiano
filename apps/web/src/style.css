@@ -2268,7 +2268,8 @@ img.mark {
   position: absolute;
   inset: 64px 0 auto;
   width: 100%;
-  height: calc(40% - 24px);
+  /* Low enough that the keys cover the wooden action of the piano. */
+  height: calc(62% - 64px);
   pointer-events: none;
 }
 #falls[hidden],

@@ -135,7 +135,8 @@ export function drawFalls(
   const { x, y, w, h } = rect
   const keys = layout(w)
   const white = w / 52
-  const keyH = Math.min(h * 0.24, white * 4.6)
+  // Long keys, close to a real keyboard: a white key is about 5.6 times as long as it is wide.
+  const keyH = Math.min(h * 0.36, white * 5.6)
   const felt = Math.max(2, keyH * 0.07)
   const fallH = h - keyH - felt
   const lineY = y + fallH
