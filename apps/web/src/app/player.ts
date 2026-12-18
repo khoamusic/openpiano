@@ -24,6 +24,8 @@ export type HandPart = 'both' | 'right' | 'left'
 
 /** A count-in before playback (khoamusic fork). */
 export interface CountIn {
+  /** Prepare the audio inside the user gesture, before any waiting. */
+  prime(): void
   /** Resolves true when the count ends, or false when it was cancelled. */
   run(): Promise<boolean>
   cancel(): void
@@ -307,7 +309,11 @@ export class PlayerController {
   async toggle(skipCountIn = false) {
     if (this.isRendering || this.isLoading || !this.scoreData || !this.stageInstance) return
     if (this.counting) {
+      // A second press during the count stops it.
+      this.counting = false
+      ++this.playbackSeq
       this.countIn?.cancel()
+      this.chrome.setStatus()
       return
     }
     if (this.isPlaying) {
@@ -319,7 +325,17 @@ export class PlayerController {
     if (this.countIn && !skipCountIn) {
       // Unlock the audio inside the click. The count can outlast the user gesture.
       this.piano.unlock()
+      this.countIn.prime()
       this.counting = true
+      // Load the samples first: loading during the count would delay the piano after it.
+      this.chrome.setStatus('Preparing the piano')
+      try {
+        await this.piano.prepareWindow(this.piano.time, 14 * this.piano.speed)
+      } catch {
+        // play() reports a loading failure below.
+      }
+      if (seq !== this.playbackSeq || !this.counting) return
+      this.chrome.setStatus()
       const done = await this.countIn.run()
       this.counting = false
       if (!done || seq !== this.playbackSeq || this.isRendering) return

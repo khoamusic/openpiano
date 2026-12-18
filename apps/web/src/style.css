@@ -2281,17 +2281,40 @@ img.mark {
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 2vh;
   pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #000a 0, #0006 22%, #0000 48%);
+}
+.count-digit {
   font:
-    500 min(34vh, 30vw) / 1 'Newsreader',
+    500 min(30vh, 26vw) / 1 'Newsreader',
     serif;
   color: #fff1d6;
   text-shadow:
     0 0 40px #e5c39399,
     0 6px 30px #000c;
 }
-#countIn.beat {
+.count-dots {
+  display: flex;
+  gap: min(2.4vh, 3vw);
+}
+.count-dots i {
+  width: min(2.6vh, 3.4vw);
+  height: min(2.6vh, 3.4vw);
+  border-radius: 50%;
+  border: 2px solid #e9c58d;
+  background: #0008;
+}
+.count-dots i.done {
+  background: #e9c58d88;
+}
+.count-dots i.now {
+  background: #ffe2a8;
+  box-shadow: 0 0 18px #ffd28a;
+}
+#countIn.beat .count-digit {
   animation: count-beat 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes count-beat {
