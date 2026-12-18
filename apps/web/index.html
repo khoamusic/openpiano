@@ -234,6 +234,8 @@
           height="720"
           aria-label="A pianist plays an upright piano with the front panel removed"
         ></canvas>
+        <canvas id="falls" aria-hidden="true" hidden></canvas>
+        <div id="countIn" aria-live="assertive" hidden></div>
       </div>
 
       <article class="sr-only" aria-label="About KhoaPiano">
@@ -495,6 +497,51 @@
                   </div>
                 </div>
               </div>
+              <div class="select practice-select">
+                <button
+                  class="chip"
+                  id="practice"
+                  aria-controls="practicePop"
+                  aria-expanded="false"
+                  title="Practice"
+                >
+                  <i data-lucide="graduation-cap"></i><span>Practice</span>
+                </button>
+                <div
+                  class="pop up"
+                  id="practicePop"
+                  role="group"
+                  aria-labelledby="practiceTitle"
+                  hidden
+                >
+                  <h3 id="practiceTitle">Practice</h3>
+                  <p class="practice-label">Hands</p>
+                  <div
+                    id="handParts"
+                    class="segments hand-parts"
+                    role="radiogroup"
+                    aria-label="Hands"
+                  ></div>
+                  <div class="practice-row">
+                    <span class="practice-label">Transpose (semitones)</span>
+                    <div class="stepper">
+                      <button type="button" id="transDown" aria-label="Lower by a semitone">
+                        −
+                      </button>
+                      <output id="transValue">0</output>
+                      <button type="button" id="transUp" aria-label="Raise by a semitone">+</button>
+                    </div>
+                  </div>
+                  <label class="practice-check"
+                    ><input type="checkbox" id="countInToggle" /><span
+                      >Count-in before playing</span
+                    ></label
+                  >
+                  <label class="practice-check"
+                    ><input type="checkbox" id="fallsToggle" /><span>Falling notes</span></label
+                  >
+                </div>
+              </div>
             </div>
             <span class="tool-sep" aria-hidden="true"></span>
             <div class="tool-group tool-stage">
@@ -655,6 +702,21 @@
               <option value="2.5">Very high</option>
             </select></label
           >
+          <label
+            >Frame<select id="videoFrame">
+              <option value="landscape" selected>Landscape 16:9 (YouTube)</option>
+              <option value="portrait">Portrait 9:16 (TikTok, Shorts)</option>
+            </select></label
+          >
+          <label class="check"
+            ><span>Title at the start</span><input type="checkbox" id="optTitle" checked
+          /></label>
+          <label class="check"
+            ><span>Khoa Music logo</span><input type="checkbox" id="optLogo" checked
+          /></label>
+          <label class="check"
+            ><span>Falling notes</span><input type="checkbox" id="optFalls"
+          /></label>
           <label
             >Range<select id="interval">
               <option value="full">Entire piece</option>

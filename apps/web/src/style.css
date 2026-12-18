@@ -2262,3 +2262,134 @@ img.mark {
 .about-specs dd a {
   color: var(--paper);
 }
+
+/* Practice tools, falling notes and the count-in (khoamusic fork). */
+#falls {
+  position: absolute;
+  inset: 64px 0 auto;
+  width: 100%;
+  height: calc(40% - 24px);
+  pointer-events: none;
+}
+#falls[hidden],
+#countIn[hidden] {
+  display: none;
+}
+#countIn {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font:
+    500 min(34vh, 30vw) / 1 'Newsreader',
+    serif;
+  color: #fff1d6;
+  text-shadow:
+    0 0 40px #e5c39399,
+    0 6px 30px #000c;
+}
+#countIn.beat {
+  animation: count-beat 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes count-beat {
+  from {
+    transform: scale(1.35);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.practice-select .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.practice-select .chip svg {
+  width: 15px;
+  height: 15px;
+}
+#practicePop {
+  padding-bottom: 12px;
+}
+.practice-label {
+  margin: 0 4px 6px;
+  font-size: 12px;
+  color: var(--text);
+}
+.segments.hand-parts {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 12px;
+}
+.practice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 4px 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+}
+.practice-row .practice-label {
+  margin: 0;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.stepper button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--paper);
+}
+.stepper button:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+#transValue {
+  min-width: 34px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--amber);
+}
+.practice-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 4px;
+  padding: 9px 0;
+  border-top: 1px solid var(--hairline);
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+}
+.practice-check input,
+dialog label.check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--amber);
+}
+dialog label.check {
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .practice-select .chip span {
+    display: none;
+  }
+}
+/* With the practice button, a phone up to 440px wide has no space for the frame button. */
+@media (orientation: portrait) and (max-width: 440px) and (min-height: 541px) {
+  #player .tool-sep {
+    margin-inline: 2px;
+  }
+  #player #frame {
+    display: none;
+  }
+}

@@ -4,6 +4,9 @@ import type { Chrome } from './chrome'
 import { button, dialog, el, select } from './dom'
 
 /** Wire the video export dialog, progress indicator, cancellation, and download link. */
+const logo = new Image()
+logo.src = '/logo-kp.png'
+
 export function bindExportDialog(player: PlayerController, chrome: Chrome): HTMLDialogElement {
   const movieDialog = dialog('movie')
   const saveLink = el<HTMLAnchorElement>('save')
@@ -26,6 +29,8 @@ export function bindExportDialog(player: PlayerController, chrome: Chrome): HTML
       player.piano.speed +
       '× · ' +
       (player.piano.volume ? 'Stereo' : 'Muted')
+    // The video shows falling notes when the screen shows them.
+    el<HTMLInputElement>('optFalls').checked = !el('falls').hidden
     movieDialog.showModal()
   }
 
@@ -59,6 +64,15 @@ export function bindExportDialog(player: PlayerController, chrome: Chrome): HTML
     const width = Number(select('resolution').value)
     const fps = Number(select('fps').value)
     const quality = Number(select('quality').value) || 1
+    const portrait = select('videoFrame').value === 'portrait'
+    const withLogo = el<HTMLInputElement>('optLogo').checked
+    if (withLogo) await logo.decode().catch(() => undefined)
+    const overlay = {
+      title: { name: score.title || player.label, composer: player.composer },
+      titleCard: el<HTMLInputElement>('optTitle').checked,
+      ...(withLogo && logo.naturalWidth ? { logo, brand: 'Khoa Music' } : {}),
+      ...(el<HTMLInputElement>('optFalls').checked ? { falls: player.playedNotes } : {}),
+    }
 
     cancel = new AbortController()
     const signal = cancel.signal
@@ -85,6 +99,8 @@ export function bindExportDialog(player: PlayerController, chrome: Chrome): HTML
         width,
         fps,
         quality,
+        portrait,
+        overlay,
         signal,
         view: player.view,
         title: player.label,

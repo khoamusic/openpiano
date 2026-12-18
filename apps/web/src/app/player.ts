@@ -19,6 +19,16 @@ export interface PlayerDeps {
   onSpeedChange?: (speed: number) => void
 }
 
+/** Which hand the listener hears and sees (khoamusic fork). */
+export type HandPart = 'both' | 'right' | 'left'
+
+/** A count-in before playback (khoamusic fork). */
+export interface CountIn {
+  /** Resolves true when the count ends, or false when it was cancelled. */
+  run(): Promise<boolean>
+  cancel(): void
+}
+
 /** The time that the hands take to move from the old score to the new score, in milliseconds. */
 const SCORE_TRANSITION = 850
 
@@ -61,6 +71,15 @@ export class PlayerController {
   private lastTickAt = 0
   private slowFrames = 0
   private fastFrames = 0
+  // khoamusic fork: practice tools.
+  private playedAll: PlayedNote[] = []
+  private playedShown: PlayedNote[] = []
+  private part: HandPart = 'both'
+  private shift = 0
+  private lastSource: File | Piece | undefined
+  private counting = false
+  countIn: CountIn | undefined
+  onFrame: ((t: number) => void) | undefined
 
   constructor(deps: PlayerDeps) {
     this.canvas = deps.canvas
@@ -132,6 +151,70 @@ export class PlayerController {
   get handsShown(): boolean {
     return this.handsVisible
   }
+  get composer(): string {
+    return this.scoreComposer
+  }
+  /** The notes that the hands play now, after the hand choice. */
+  get playedNotes(): readonly PlayedNote[] {
+    return this.playedShown
+  }
+  get handPart(): HandPart {
+    return this.part
+  }
+  get transpose(): number {
+    return this.shift
+  }
+
+  /** Hear and see one hand only, or both hands. */
+  setHandPart(part: HandPart) {
+    if (this.isRendering || this.isLoading || part === this.part) return
+    this.part = part
+    if (!this.scoreData || !this.stageInstance) return
+    const time = this.piano.time
+    const resume = this.isPlaying
+    this.stop()
+    this.arrange(300, true)
+    this.piano.seek(time)
+    this.draw()
+    this.animateTransition()
+    if (resume) void this.toggle(true)
+  }
+
+  /** Move the whole piece up or down by semitones and plan the fingers again. */
+  async setTranspose(semitones: number) {
+    const shift = Math.max(-12, Math.min(12, Math.round(semitones)))
+    if (this.isRendering || shift === this.shift) return
+    this.shift = shift
+    if (!this.lastSource || !this.scoreData) return
+    const time = this.piano.time
+    const resume = this.isPlaying
+    const report = await this.load(this.lastSource, false, this.scoreComposer, true)
+    if (report.error) return
+    this.piano.seek(Math.min(time, this.scoreData.duration))
+    this.draw()
+    if (resume) void this.toggle(true)
+  }
+
+  /** Give the stage and the audio the notes of the chosen hand. */
+  private arrange(transitionMs: number, keepSession: boolean) {
+    const score = this.scoreData
+    const stage = this.stageInstance
+    if (!score || !stage) return
+    const part = this.part
+    this.playedShown =
+      part === 'both' ? this.playedAll : this.playedAll.filter((note) => note.hand === part)
+    stage.setNotes(this.playedShown, transitionMs)
+    if (part === 'both') {
+      this.piano.load(score, keepSession)
+      return
+    }
+    const handOf = new Map(this.playedAll.map((note) => [note.id, note.hand]))
+    // A note that the hands skip goes to the hand on its side of middle C.
+    const notes = score.notes.filter(
+      (note) => (handOf.get(note.id) ?? (note.pitch >= 60 ? 'right' : 'left')) === part,
+    )
+    this.piano.load({ ...score, notes }, keepSession)
+  }
 
   setRendering(active: boolean) {
     this.isRendering = active
@@ -175,6 +258,7 @@ export class PlayerController {
     if (!this.stageInstance || !this.scoreData || this.isRendering) return
     this.stageInstance.frame(t - this.runIn(t), this.currentView)
     this.timeline.setTime(t)
+    this.onFrame?.(t)
   }
 
   /**
@@ -220,14 +304,26 @@ export class PlayerController {
     this.setPlaying(false)
   }
 
-  async toggle() {
+  async toggle(skipCountIn = false) {
     if (this.isRendering || this.isLoading || !this.scoreData || !this.stageInstance) return
+    if (this.counting) {
+      this.countIn?.cancel()
+      return
+    }
     if (this.isPlaying) {
       this.stop()
       this.chrome.setStatus()
       return
     }
     const seq = ++this.playbackSeq
+    if (this.countIn && !skipCountIn) {
+      // Unlock the audio inside the click. The count can outlast the user gesture.
+      this.piano.unlock()
+      this.counting = true
+      const done = await this.countIn.run()
+      this.counting = false
+      if (!done || seq !== this.playbackSeq || this.isRendering) return
+    }
     this.setPlaying(true)
     try {
       await this.piano.play()
@@ -287,6 +383,7 @@ export class PlayerController {
     const replaced: LoadReport = { error: 'A newer score replaced this score.', warnings: [] }
     const seq = ++this.loadToken
     const piece = source instanceof File ? undefined : source
+    if (this.counting) this.countIn?.cancel()
     this.autoStarting = start
     this.chrome.clearNotice()
     this.loadAbort?.abort()
@@ -305,17 +402,26 @@ export class PlayerController {
       const bytes = await this.readSourceBytes(source, loadAbort.signal)
       if (seq !== this.loadToken) return replaced
       const name = source instanceof File ? source.name : source.path
-      const [result, stage] = await Promise.all([this.parseInWorker(bytes, name), this.stageReady])
+      const [result, stage] = await Promise.all([
+        this.parseInWorker(bytes, name, this.lastSource === source ? this.shift : 0),
+        this.stageReady,
+      ])
       if (seq !== this.loadToken) return replaced
 
       this.stageInstance = stage
+      // A new piece starts in its own key with both hands.
+      if (this.lastSource !== source) {
+        this.shift = 0
+        this.part = 'both'
+      }
+      this.lastSource = source
       this.scoreData = result.score
+      this.playedAll = result.notes
       // The catalogue has a better title than the file of a built-in piece.
       if (piece) this.scoreData.title = piece.title
       this.currentPiece = piece
       this.onPieceChange(piece)
-      stage.setNotes(result.notes, smooth ? SCORE_TRANSITION : 0)
-      this.piano.load(this.scoreData, start)
+      this.arrange(smooth ? SCORE_TRANSITION : 0, start)
       this.timeline.load(this.scoreData)
 
       const title = this.scoreData.title || (source instanceof File && source.name) || 'Piano'
@@ -551,6 +657,7 @@ export class PlayerController {
   private parseInWorker(
     bytes: ArrayBuffer,
     name: string,
+    transpose = 0,
   ): Promise<{ score: MidiScore; notes: PlayedNote[]; skipped: number }> {
     const worker = (this.worker ??= new Worker(
       new URL('../workers/read.worker.ts', import.meta.url),
@@ -570,7 +677,7 @@ export class PlayerController {
         if ('error' in data) reject(Error(data.error))
         else resolve(data)
       }
-      worker.postMessage({ bytes, name }, [bytes])
+      worker.postMessage({ bytes, name, transpose }, [bytes])
     })
   }
 }

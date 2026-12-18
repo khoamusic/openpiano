@@ -4,6 +4,8 @@ export interface MidiScore extends Score {
   warnings: string[]
   /** The first tempo of the file in quarter notes per minute, when the file uses tempo. */
   bpm?: number
+  /** The first time signature of the file, as [beats, beat unit], for example [3, 4]. */
+  meter?: [number, number]
 }
 
 // A short tail lets the last dampers and the room come to rest.
@@ -71,6 +73,7 @@ function readTrack(reader: Reader, track: number, events: Event[]) {
   let tick = 0
   let running = 0
   let ended = false
+  let meter: [number, number] | undefined
   while (!reader.done) {
     tick += reader.variable()
     const first = reader.byte()
@@ -85,6 +88,9 @@ function readTrack(reader: Reader, track: number, events: Event[]) {
       if (type === 3 && track === 0 && !name) {
         const decoded = new TextDecoder().decode(payload.subarray(0, 512))
         name = clean(decoded)
+      }
+      if (type === 88 && payload.length >= 2 && !meter && payload[0]! > 0 && payload[1]! < 7) {
+        meter = [payload[0]!, 2 ** payload[1]!]
       }
       if (type === 81) {
         const tempo = payload.length === 3 ? new Reader(payload).number(3) : 0
@@ -107,7 +113,7 @@ function readTrack(reader: Reader, track: number, events: Event[]) {
     }
     if (events.length > 1000000) throw new Error('This MIDI file has more than one million events.')
   }
-  return { name, tick, ended }
+  return { name, tick, ended, meter }
 }
 
 function timeUnit(division: number) {
@@ -151,6 +157,7 @@ export function parseMidi(data: ArrayBuffer, fileName: string): MidiScore {
   const warnings: string[] = []
   let tracks = 0
   let title = ''
+  let meter: [number, number] | undefined
   let lastTick = 0
   let missingEnd = false
   while (tracks < count) {
@@ -160,6 +167,7 @@ export function parseMidi(data: ArrayBuffer, fileName: string): MidiScore {
     if (id !== 0x4d54726b) continue
     const info = readTrack(new Reader(bytes), tracks++, events)
     title ||= info.name
+    meter ??= info.meter
     lastTick = Math.max(lastTick, info.tick)
     missingEnd ||= !info.ended
   }
@@ -286,5 +294,6 @@ export function parseMidi(data: ArrayBuffer, fileName: string): MidiScore {
     duration: duration + tail,
     warnings,
     ...(bpm ? { bpm } : {}),
+    ...(meter ? { meter } : {}),
   }
 }

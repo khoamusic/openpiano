@@ -3,6 +3,7 @@ import {
   ChevronsUpDown,
   Clapperboard,
   FileMusic,
+  GraduationCap,
   Hand,
   Info,
   Languages,
@@ -26,7 +27,10 @@ import type { View } from '@openpiano/motion'
 import { findPieceFromLocation, firstPiece, piecePath, pieces } from '@openpiano/score'
 import type { Piece } from '@openpiano/score'
 import { imageUrl } from '@openpiano/stage'
+import { beatOf, createCountIn } from './app/count-in'
+import { createFallsOverlay } from './app/falling'
 import { PlayerController } from './app/player'
+import type { HandPart } from './app/player'
 import { createChrome } from './ui/chrome'
 import { button, dialog, el, input } from './ui/dom'
 import { bindExportDialog } from './ui/export-dialog'
@@ -47,11 +51,13 @@ let player: PlayerController
 const library = createLibrary(pieces, (piece) => void player.load(piece, true))
 const closeSpeeds = bindPopover('speed', 'speeds')
 const closeCameras = bindPopover('camera', 'cameras')
+const closePractice = bindPopover('practice', 'practicePop')
 const chrome = createChrome(
   () => player?.resize(),
   () => {
     library.close()
     closeSpeeds()
+    closePractice()
   },
 )
 const timeline = createTimeline()
@@ -104,6 +110,7 @@ player = new PlayerController({
   chrome,
   timeline,
   onPieceChange: (piece) => {
+    syncPractice()
     library.setCurrent(piece)
     syncPieceUrl(piece, historyMode)
     historyMode = 'push'
@@ -132,6 +139,67 @@ input('tempoFine').oninput = () => {
   player.setSpeed(Math.round(input('tempoFine').valueAsNumber * 100) / 100)
 }
 button('speed').addEventListener('click', showTempo)
+
+// Practice tools (khoamusic fork): one hand, transposition, count-in and falling notes.
+const PRACTICE_KEY = 'khoapiano-practice'
+const saved: { countIn?: boolean; falls?: boolean } = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(PRACTICE_KEY) ?? '{}')
+  } catch {
+    return {}
+  }
+})()
+function savePractice() {
+  try {
+    localStorage.setItem(
+      PRACTICE_KEY,
+      JSON.stringify({ countIn: input('countInToggle').checked, falls: falls.shown }),
+    )
+  } catch {
+    // Storage can be unavailable in private windows.
+  }
+}
+const setHandRadio = createRadioGroup<HandPart>(
+  'handParts',
+  { both: 'Both hands', right: 'Right hand', left: 'Left hand' },
+  'both',
+  (part) => player.setHandPart(part),
+)
+function syncPractice() {
+  if (!player) return
+  setHandRadio(player.handPart)
+  const shift = player.transpose
+  el('transValue').textContent = shift > 0 ? '+' + shift : shift < 0 ? '−' + -shift : '0'
+}
+button('practice').addEventListener('click', syncPractice)
+button('transDown').onclick = async () => {
+  await player.setTranspose(player.transpose - 1)
+  syncPractice()
+}
+button('transUp').onclick = async () => {
+  await player.setTranspose(player.transpose + 1)
+  syncPractice()
+}
+const countIn = createCountIn(
+  () => beatOf(player.score?.bpm, player.score?.meter, player.piano.speed),
+  el('countIn'),
+)
+input('countInToggle').checked = !!saved.countIn
+player.countIn = saved.countIn ? countIn : undefined
+input('countInToggle').onchange = () => {
+  player.countIn = input('countInToggle').checked ? countIn : undefined
+  savePractice()
+}
+const falls = createFallsOverlay(el<HTMLCanvasElement>('falls'))
+falls.show(!!saved.falls)
+input('fallsToggle').checked = !!saved.falls
+input('fallsToggle').onchange = () => {
+  falls.show(input('fallsToggle').checked)
+  savePractice()
+  player.draw()
+}
+player.onFrame = (t) => falls.render(player.playedNotes, t, player.piano.speed)
+window.addEventListener('resize', () => player.draw())
 
 window.addEventListener('popstate', () => {
   const target = findPieceFromLocation(pieces, location)
@@ -201,6 +269,7 @@ bindShortcuts({
     library.close()
     closeSpeeds()
     closeCameras()
+    closePractice()
   },
 })
 
@@ -217,6 +286,7 @@ createIcons({
     Minimize,
     ChevronsUpDown,
     FileMusic,
+    GraduationCap,
     Info,
     Search,
     X,
@@ -277,3 +347,8 @@ void Promise.race([
   new Promise((done) => setTimeout(done, 3000)),
 ]).then(() => chrome.setBooted())
 void player.load(first)
+
+// A handle for automated checks: open the page with ?debug to reach the player from the console.
+if (new URLSearchParams(location.search).has('debug')) {
+  Object.assign(window, { khoaPlayer: player })
+}
