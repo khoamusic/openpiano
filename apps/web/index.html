@@ -396,6 +396,15 @@
           >
             <i data-lucide="clapperboard"></i><span>Export video</span>
           </button>
+          <button
+            class="pill"
+            id="lang"
+            data-i18n-skip
+            aria-label="Language / Ngôn ngữ"
+            title="Language / Ngôn ngữ"
+          >
+            <i data-lucide="languages"></i><span id="langName">EN</span>
+          </button>
           <span class="header-sep" aria-hidden="true"></span>
           <button class="pill" id="about" aria-label="About" title="About OpenPiano">
             <i data-lucide="info"></i><span>About</span>
@@ -523,6 +532,21 @@
                     role="radiogroup"
                     aria-labelledby="rateTitle"
                   ></div>
+                  <div class="tempo-fine">
+                    <div class="tempo-row">
+                      <span>Fine tune</span><output id="tempoValue" for="tempoFine">1×</output>
+                    </div>
+                    <input
+                      id="tempoFine"
+                      aria-label="Fine tune"
+                      type="range"
+                      min="0.25"
+                      max="2"
+                      step="0.05"
+                      value="1"
+                    />
+                    <p id="tempoBpm" hidden></p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -656,6 +680,14 @@
               <option value="24">24 fps</option>
               <option value="30" selected>30 fps</option>
               <option value="60">60 fps</option>
+            </select></label
+          >
+          <label
+            >Quality<select id="quality">
+              <option value="0.5">Low</option>
+              <option value="1" selected>Standard</option>
+              <option value="1.6">High</option>
+              <option value="2.5">Very high</option>
             </select></label
           >
           <label

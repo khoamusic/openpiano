@@ -5,6 +5,7 @@ import {
   FileMusic,
   Hand,
   Info,
+  Languages,
   Maximize,
   Minimize,
   Pause,
@@ -29,6 +30,7 @@ import { PlayerController } from './app/player'
 import { createChrome } from './ui/chrome'
 import { button, dialog, el, input } from './ui/dom'
 import { bindExportDialog } from './ui/export-dialog'
+import { startI18n } from './ui/i18n'
 import { createLibrary } from './ui/library'
 import { bindFileDrop, bindShortcuts } from './ui/shortcuts'
 import { bindPopover, createRadioGroup, createTimeline } from './ui/transport'
@@ -109,8 +111,27 @@ player = new PlayerController({
   onViewChange: setCameraRadio,
   onSpeedChange: (speed) => {
     setSpeedRadio(SPEED_KEYS.find((k) => Number(k) === speed))
+    showTempo()
   },
 })
+
+// Fine tempo control with the beats per minute of the score (khoamusic fork).
+function showTempo() {
+  const speed = player?.piano.speed ?? 1
+  input('tempoFine').value = String(speed)
+  el('tempoValue').textContent = speed + '×'
+  const bpm = player?.score?.bpm
+  const line = el('tempoBpm')
+  line.hidden = !bpm
+  if (bpm) {
+    line.textContent =
+      'Tempo: ♩ = ' + Math.round(bpm * speed) + ' · original ♩ = ' + Math.round(bpm)
+  }
+}
+input('tempoFine').oninput = () => {
+  player.setSpeed(Math.round(input('tempoFine').valueAsNumber * 100) / 100)
+}
+button('speed').addEventListener('click', showTempo)
 
 window.addEventListener('popstate', () => {
   const target = findPieceFromLocation(pieces, location)
@@ -202,8 +223,10 @@ createIcons({
     Clapperboard,
     Video,
     Hand,
+    Languages,
   },
 })
+startI18n()
 
 let manualOverride = false
 let bridgeWasConnected = false

@@ -58,6 +58,7 @@ export function bindExportDialog(player: PlayerController, chrome: Chrome): HTML
       range === 'clip' ? Math.min(score.duration, from + 10 * player.piano.speed) : score.duration
     const width = Number(select('resolution').value)
     const fps = Number(select('fps').value)
+    const quality = Number(select('quality').value) || 1
 
     cancel = new AbortController()
     const signal = cancel.signal
@@ -83,6 +84,7 @@ export function bindExportDialog(player: PlayerController, chrome: Chrome): HTML
         to,
         width,
         fps,
+        quality,
         signal,
         view: player.view,
         title: player.label,

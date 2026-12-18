@@ -22,6 +22,8 @@ export interface RenderJob {
   piece?: Piece
   width: number
   fps: number
+  /** A bitrate multiplier: 1 is the standard quality. */
+  quality?: number
   from: number
   to: number
   signal: AbortSignal
@@ -39,7 +41,8 @@ export async function makeMovie(job: RenderJob) {
   const speed = piano.speed
   const height = (width * 9) / 16
   const duration = (to - from) / speed
-  const baseRate = width >= 3840 ? 36_000_000 : width >= 1920 ? 13_000_000 : 6_500_000
+  const baseRate =
+    (width >= 3840 ? 36_000_000 : width >= 1920 ? 13_000_000 : 6_500_000) * (job.quality ?? 1)
   const videoRate = Math.round(baseRate * Math.sqrt(fps / 24))
   const audioRate = 192_000
   const video = { width, height, frameRate: fps, bitrate: videoRate }

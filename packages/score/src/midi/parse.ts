@@ -2,6 +2,8 @@ import type { Note, Pedal, Score } from '../types'
 
 export interface MidiScore extends Score {
   warnings: string[]
+  /** The first tempo of the file in quarter notes per minute, when the file uses tempo. */
+  bpm?: number
 }
 
 // A short tail lets the last dampers and the room come to rest.
@@ -176,6 +178,7 @@ export function parseMidi(data: ArrayBuffer, fileName: string): MidiScore {
   let seconds = 0
   let previousTick = 0
   let step = fixedStep || 0.5 / division
+  let firstTempo = 0
   function lift(channel: number) {
     const start = damper.get(channel)
     if (start == null) return
@@ -196,6 +199,7 @@ export function parseMidi(data: ArrayBuffer, fileName: string): MidiScore {
     previousTick = tick
     if (status === 255) {
       if (!fixedStep) step = value / 1000000 / division
+      if (!firstTempo) firstTempo = value
       continue
     }
     const channel = status & 15
@@ -274,5 +278,13 @@ export function parseMidi(data: ArrayBuffer, fileName: string): MidiScore {
   }
   pedals.sort((a, b) => a.time - b.time || a.channel - b.channel)
   for (const pedal of pedals) duration = Math.max(duration, pedal.time + pedal.duration)
-  return { notes, pedals, title: titleFor(title, fileName), duration: duration + tail, warnings }
+  const bpm = fixedStep ? undefined : firstTempo ? 60000000 / firstTempo : 120
+  return {
+    notes,
+    pedals,
+    title: titleFor(title, fileName),
+    duration: duration + tail,
+    warnings,
+    ...(bpm ? { bpm } : {}),
+  }
 }
