@@ -386,13 +386,7 @@
           <button class="pill" id="open" aria-label="Open MIDI" title="Open a MIDI file">
             <i data-lucide="upload"></i><span>Open MIDI</span>
           </button>
-          <button
-            class="pill"
-            id="export"
-            aria-label="Export video"
-            title="Export video"
-            disabled
-          >
+          <button class="pill" id="export" aria-label="Export video" title="Export video" disabled>
             <i data-lucide="clapperboard"></i><span>Export video</span>
           </button>
           <button
@@ -405,7 +399,7 @@
             <i data-lucide="languages"></i><span id="langName">EN</span>
           </button>
           <span class="header-sep" aria-hidden="true"></span>
-          <button class="pill" id="about" aria-label="About" title="About OpenPiano">
+          <button class="pill" id="about" aria-label="About" title="About KhoaPiano">
             <i data-lucide="info"></i><span>About</span>
           </button>
           <a
@@ -595,11 +589,11 @@
           >
             <use href="#mark-shape" />
           </svg>
-          <h2 id="aboutTitle">OpenPiano</h2>
+          <h2 id="aboutTitle">KhoaPiano</h2>
         </div>
         <p class="about-lead">
-          An open-front 3D concert upright piano for the browser. Drop any MIDI file, explore 332
-          classical works, or let an AI agent play live over WebMCP and MCP.
+          A 3D upright piano in the browser, prepared by Khoa Music for music lessons. Open any MIDI
+          file, change the tempo, and export the performance as an MP4 video.
         </p>
         <dl class="about-specs">
           <div>
@@ -615,10 +609,28 @@
             <dd>100% local MIDI, zero uploads</dd>
           </div>
           <div>
-            <dt>Agents</dt>
-            <dd>WebMCP &amp; Model Context Protocol</dd>
+            <dt>Prepared by</dt>
+            <dd>
+              <a href="https://www.youtube.com/@khoamusic" target="_blank" rel="noopener"
+                >Khoa Music</a
+              >
+            </dd>
           </div>
         </dl>
+        <p class="about-origin">
+          <span>Based on the open-source project</span>
+          <a href="https://github.com/qiao/openpiano" target="_blank" rel="noopener"
+            >OpenPiano (github.com/qiao/openpiano)</a
+          >
+          <span>by qiao and the OpenPiano Contributors,</span>
+          <a
+            href="https://github.com/qiao/openpiano/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener"
+            >MIT License</a
+          ><span>.</span>
+          <span>Sound, music and 3D model credits are listed below.</span>
+        </p>
         <section class="about-score" aria-labelledby="detailTitle">
           <span class="about-eyebrow">Current score</span>
           <h3 id="detailTitle">Score</h3>
@@ -627,7 +639,7 @@
           <div id="permalink" hidden></div>
           <p id="warnings" hidden></p>
         </section>
-        <section class="about-mcp" aria-labelledby="mcpTitle">
+        <section class="about-mcp" aria-labelledby="mcpTitle" hidden>
           <div class="about-mcp-head">
             <span class="about-eyebrow" id="mcpTitle">Connect an AI agent (MCP)</span>
             <a href="/docs">Full guide</a>
@@ -655,10 +667,15 @@
           <button class="secondary" data-open>Open MIDI</button>
         </div>
         <footer>
-          <a href="/about">Overview</a><a href="/docs">Docs &amp; MCP</a
-          ><a href="/privacy">Privacy</a><a href="/contact">Contact</a
+          <a href="https://github.com/qiao/openpiano" target="_blank" rel="noopener"
+            >Original source</a
+          ><a href="https://github.com/khoamusic/openpiano" target="_blank" rel="noopener"
+            >KhoaPiano source</a
           ><a href="/music/credits.txt" target="_blank" rel="noopener">Music credits</a
-          ><a href="/stage/credits.txt" target="_blank" rel="noopener">Model credits</a>
+          ><a href="/stage/credits.txt" target="_blank" rel="noopener">Model credits</a
+          ><a href="/licenses/salamander-grand.txt" target="_blank" rel="noopener"
+            >Piano sound license</a
+          >
         </footer>
       </dialog>
 

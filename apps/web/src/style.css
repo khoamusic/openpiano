@@ -2234,3 +2234,15 @@ progress::-moz-progress-bar {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
 }
+.about-origin {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.about-origin a {
+  color: var(--amber);
+}
+.about-specs dd a {
+  color: var(--paper);
+}
