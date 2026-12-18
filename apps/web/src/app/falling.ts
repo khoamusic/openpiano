@@ -378,12 +378,19 @@ export function createFallsOverlay(canvas: HTMLCanvasElement) {
   let shown = false
 
   function fit() {
-    // On a tall screen the piano sits in the middle: put the notes in the space above it.
     const scene = canvas.parentElement?.querySelector('#scene')
     const box = canvas.parentElement?.getBoundingClientRect()
     const art = scene?.getBoundingClientRect()
+    if (box && art) {
+      // As wide as the picture of the piano, never wider than the window.
+      const left = Math.max(art.left, box.left) - box.left
+      const right = Math.min(art.right, box.right) - box.left
+      canvas.style.left = Math.round(left) + 'px'
+      canvas.style.width = Math.round(right - left) + 'px'
+    }
     if (box && art && art.top - box.top > 80) {
-      // Clear the header, then reach a little into the top of the picture.
+      // On a tall screen the piano sits in the middle: put the notes in the space above it,
+      // clear of the header, reaching a little into the top of the picture.
       const offset = Math.max(0, 64 - box.top)
       canvas.style.top = offset + 'px'
       canvas.style.height = Math.round(art.top - box.top - offset + art.height * 0.2) + 'px'
