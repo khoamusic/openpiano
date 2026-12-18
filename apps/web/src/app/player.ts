@@ -477,8 +477,8 @@ export class PlayerController {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title,
-        artist: composer || 'OpenPiano',
-        album: 'OpenPiano',
+        artist: composer || 'KhoaPiano',
+        album: 'KhoaPiano',
       })
     } catch {
       // Ignore environments without MediaMetadata support.

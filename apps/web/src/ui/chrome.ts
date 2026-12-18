@@ -281,7 +281,7 @@ export function createChrome(onResize: () => void, onCloseManualPanels?: () => v
       showPieceName(title, composer)
       el('detailTitle').textContent = title
       const label = composer ? composer + ' - ' + title : title
-      document.title = label + ' · OpenPiano'
+      document.title = label + ' · KhoaPiano'
       const count = score.notes.length
       el('caption').textContent =
         (composer ? composer + ' · ' : '') +

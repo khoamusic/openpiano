@@ -94,7 +94,7 @@ export function bindExportDialog(player: PlayerController, chrome: Chrome): HTML
       signal.throwIfAborted()
       saveLink.href = URL.createObjectURL(blob)
       saveLink.download =
-        (player.label || 'OpenPiano').replace(/[^\p{L}\p{N}_. (),'-]/gu, '_').slice(0, 150) +
+        (player.label || 'KhoaPiano').replace(/[^\p{L}\p{N}_. (),'-]/gu, '_').slice(0, 150) +
         '.' +
         extension
       el('percent').textContent =

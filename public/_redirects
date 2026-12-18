@@ -1,1 +1,10 @@
 /piece/*  /  200
+# The original author's own pages (contact, API docs) describe OpenPiano, not KhoaPiano.
+/about  /  302
+/about/  /  302
+/docs  /  302
+/docs/  /  302
+/contact  /  302
+/contact/  /  302
+/privacy  /  302
+/privacy/  /  302

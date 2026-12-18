@@ -1,6 +1,6 @@
 {
-  "name": "OpenPiano — 3D Concert Piano MIDI Player",
-  "short_name": "OpenPiano",
+  "name": "KhoaPiano — 3D Concert Piano MIDI Player",
+  "short_name": "KhoaPiano",
   "description": "Play any MIDI file on a photorealistic 3D open-front upright piano in your browser with 48 kHz lossless audio, realistic hands, 4K export, and WebMCP/MCP control.",
   "start_url": "/",
   "scope": "/",

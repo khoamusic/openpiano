@@ -1,4 +1,4 @@
-# OpenPiano — Robots & AI Crawler Policy
+# KhoaPiano — Robots & AI Crawler Policy
 # Search engines and AI assistants are welcome to index public pages, documentation,
 # and machine-readable agent manifests.
 
@@ -38,4 +38,4 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://openpiano.net/sitemap.xml
+Sitemap: https://openpiano.pages.dev/sitemap.xml
