@@ -46,5 +46,5 @@ export default defineConfig(({ mode }) => ({
       ],
     },
   },
-  optimizeDeps: { noDiscovery: true, include: ['lucide', 'three', 'mediabunny'] },
+  optimizeDeps: { noDiscovery: true, include: ['lucide', 'three', 'mediabunny', 'opensheetmusicdisplay'] },
 }))

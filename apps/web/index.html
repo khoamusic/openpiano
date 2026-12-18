@@ -235,6 +235,7 @@
           aria-label="A pianist plays an upright piano with the front panel removed"
         ></canvas>
         <canvas id="falls" aria-hidden="true" hidden></canvas>
+        <div id="sheet" hidden></div>
         <div id="countIn" aria-live="assertive" hidden></div>
       </div>
 
@@ -328,7 +329,12 @@
           KhoaPiano
         </div>
         <div class="files">
-          <input type="file" accept=".mid,.midi,.kar,audio/midi,audio/x-midi" id="file" hidden />
+          <input
+            type="file"
+            accept=".mid,.midi,.kar,.musicxml,.mxl,.xml,audio/midi,audio/x-midi"
+            id="file"
+            hidden
+          />
           <button
             class="pill agent-reenter"
             id="enterAgent"
@@ -537,9 +543,13 @@
                       >Count-in before playing</span
                     ></label
                   >
-                  <label class="practice-check"
-                    ><input type="checkbox" id="fallsToggle" /><span>Falling notes</span></label
-                  >
+                  <p class="practice-label practice-sep">Show above the piano</p>
+                  <div
+                    id="displayMode"
+                    class="segments hand-parts"
+                    role="radiogroup"
+                    aria-label="Show above the piano"
+                  ></div>
                 </div>
               </div>
             </div>

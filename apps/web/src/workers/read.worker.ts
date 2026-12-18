@@ -7,6 +7,8 @@ export interface WorkerRequest {
   name: string
   /** Semitones to move every note (khoamusic fork). */
   transpose?: number
+  /** A score read from MusicXML on the main thread (khoamusic fork). */
+  score?: MidiScore
 }
 
 export type WorkerResponse =
@@ -14,7 +16,7 @@ export type WorkerResponse =
 
 self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   try {
-    const score = parseMidi(event.data.bytes, event.data.name)
+    const score = event.data.score ?? parseMidi(event.data.bytes, event.data.name)
     const shift = Math.round(event.data.transpose ?? 0)
     if (shift) {
       // Keep the notes that stay on the 88 keys and number them again in order.

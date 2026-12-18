@@ -21,7 +21,8 @@
     "@openpiano/stage": "workspace:*",
     "@vercel/analytics": "^2.0.1",
     "lucide": "catalog:",
-    "mediabunny": "catalog:"
+    "mediabunny": "catalog:",
+    "opensheetmusicdisplay": "^3.0.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",

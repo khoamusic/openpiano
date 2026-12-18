@@ -82,6 +82,9 @@ export class PlayerController {
   private counting = false
   countIn: CountIn | undefined
   onFrame: ((t: number) => void) | undefined
+  /** Reads a MusicXML file into a score and its composer (khoamusic fork). */
+  sheetLoader: ((file: File) => Promise<MidiScore & { composer?: string }>) | undefined
+  private sheetLoaded = false
 
   constructor(deps: PlayerDeps) {
     this.canvas = deps.canvas
@@ -163,6 +166,10 @@ export class PlayerController {
   /** The camera angle and zoom that the stage shows at score time `t`. */
   shotAt(t: number) {
     return this.stageInstance?.shotAt(t, this.currentView)
+  }
+  /** True when the score came from a MusicXML file. */
+  get hasSheet(): boolean {
+    return this.sheetLoaded
   }
   get handPart(): HandPart {
     return this.part
@@ -419,13 +426,22 @@ export class PlayerController {
     let fault = ''
     const warnings: string[] = []
     try {
-      const bytes = await this.readSourceBytes(source, loadAbort.signal)
-      if (seq !== this.loadToken) return replaced
       const name = source instanceof File ? source.name : source.path
+      // A MusicXML file is read by the sheet view; the worker only plans the fingers.
+      const sheet =
+        source instanceof File && /\.(musicxml|mxl|xml)$/i.test(name) && this.sheetLoader
+          ? await this.sheetLoader(source)
+          : undefined
+      const bytes = sheet
+        ? new ArrayBuffer(0)
+        : await this.readSourceBytes(source, loadAbort.signal)
+      if (seq !== this.loadToken) return replaced
       const [result, stage] = await Promise.all([
-        this.parseInWorker(bytes, name, this.lastSource === source ? this.shift : 0),
+        this.parseInWorker(bytes, name, this.lastSource === source ? this.shift : 0, sheet),
         this.stageReady,
       ])
+      this.sheetLoaded = !!sheet
+      if (sheet?.composer) credit ||= sheet.composer
       if (seq !== this.loadToken) return replaced
 
       this.stageInstance = stage
@@ -678,6 +694,7 @@ export class PlayerController {
     bytes: ArrayBuffer,
     name: string,
     transpose = 0,
+    sheet?: MidiScore,
   ): Promise<{ score: MidiScore; notes: PlayedNote[]; skipped: number }> {
     const worker = (this.worker ??= new Worker(
       new URL('../workers/read.worker.ts', import.meta.url),
@@ -697,7 +714,7 @@ export class PlayerController {
         if ('error' in data) reject(Error(data.error))
         else resolve(data)
       }
-      worker.postMessage({ bytes, name, transpose }, [bytes])
+      worker.postMessage({ bytes, name, transpose, ...(sheet ? { score: sheet } : {}) }, [bytes])
     })
   }
 }

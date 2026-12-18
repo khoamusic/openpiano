@@ -29,6 +29,7 @@ import type { Piece } from '@openpiano/score'
 import { imageUrl } from '@openpiano/stage'
 import { beatOf, createCountIn } from './app/count-in'
 import { createFallsOverlay } from './app/falling'
+import { createSheetView } from './app/sheet'
 import { PlayerController } from './app/player'
 import type { HandPart } from './app/player'
 import { createChrome } from './ui/chrome'
@@ -111,6 +112,7 @@ player = new PlayerController({
   timeline,
   onPieceChange: (piece) => {
     syncPractice()
+    if (player && !player.hasSheet) sheet.clear()
     library.setCurrent(piece)
     syncPieceUrl(piece, historyMode)
     historyMode = 'push'
@@ -142,7 +144,7 @@ button('speed').addEventListener('click', showTempo)
 
 // Practice tools (khoamusic fork): one hand, transposition, count-in and falling notes.
 const PRACTICE_KEY = 'khoapiano-practice'
-const saved: { countIn?: boolean; falls?: boolean } = (() => {
+const saved: { countIn?: boolean; falls?: boolean; display?: 'falls' | 'sheet' | 'off' } = (() => {
   try {
     return JSON.parse(localStorage.getItem(PRACTICE_KEY) ?? '{}')
   } catch {
@@ -153,7 +155,7 @@ function savePractice() {
   try {
     localStorage.setItem(
       PRACTICE_KEY,
-      JSON.stringify({ countIn: input('countInToggle').checked, falls: falls.shown }),
+      JSON.stringify({ countIn: input('countInToggle').checked, display }),
     )
   } catch {
     // Storage can be unavailable in private windows.
@@ -191,14 +193,38 @@ input('countInToggle').onchange = () => {
   savePractice()
 }
 const falls = createFallsOverlay(el<HTMLCanvasElement>('falls'))
-falls.show(!!saved.falls)
-input('fallsToggle').checked = !!saved.falls
-input('fallsToggle').onchange = () => {
-  falls.show(input('fallsToggle').checked)
+const sheet = createSheetView(el('sheet'), () => player.draw())
+type Display = 'falls' | 'sheet' | 'off'
+let display: Display = saved.display ?? (saved.falls ? 'falls' : 'off')
+function setDisplay(mode: Display) {
+  display = mode
+  falls.show(mode === 'falls')
+  sheet.show(mode === 'sheet')
   savePractice()
   player.draw()
 }
-player.onFrame = (t) => falls.render(player.playedNotes, t, player.piano.speed, player.shotAt(t))
+const setDisplayRadio = createRadioGroup<Display>(
+  'displayMode',
+  { falls: 'Falling notes', sheet: 'Sheet music', off: 'Nothing' },
+  display,
+  setDisplay,
+)
+setDisplay(display)
+setDisplayRadio(display)
+player.sheetLoader = async (file) => {
+  const score = await sheet.load(file)
+  // A sheet is what the teacher opened it for: show it.
+  if (display !== 'sheet') {
+    setDisplay('sheet')
+    setDisplayRadio('sheet')
+  }
+  return { ...score, composer: sheet.composer }
+}
+player.onFrame = (t) => {
+  const shot = player.shotAt(t)
+  falls.render(player.playedNotes, t, player.piano.speed, shot)
+  sheet.render(t, shot, el('screen'), player.playing)
+}
 window.addEventListener('resize', () => player.draw())
 
 window.addEventListener('popstate', () => {
