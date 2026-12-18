@@ -29,7 +29,9 @@
     />
     <link rel="sitemap" type="application/xml" href="https://openpiano.pages.dev/sitemap.xml" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/mark.svg?v=7" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <meta property="og:type" content="website" />
@@ -320,51 +322,7 @@
 
       <header class="chrome">
         <div class="identity">
-          <svg
-            class="mark"
-            viewBox="0 0 632 460"
-            shape-rendering="geometricPrecision"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="mark-o" x1=".13" x2=".85" y2="1">
-                <stop stop-color="#fff2d5" />
-                <stop offset=".28" stop-color="#e9c58d" />
-                <stop offset=".57" stop-color="#c49b66" />
-                <stop offset=".83" stop-color="#e8c38b" />
-                <stop offset="1" stop-color="#fff0d0" />
-              </linearGradient>
-              <linearGradient id="mark-stem" x2=".25" y2="1">
-                <stop stop-color="#a77e4d" />
-                <stop offset=".24" stop-color="#d6ae77" />
-                <stop offset=".72" stop-color="#e4bf85" />
-                <stop offset="1" stop-color="#f6d9a4" />
-              </linearGradient>
-              <linearGradient id="mark-sweep" y1=".7" y2=".3">
-                <stop stop-color="#d1ad78" />
-                <stop offset=".28" stop-color="#fff1d0" />
-                <stop offset=".57" stop-color="#fff5df" />
-                <stop offset=".75" stop-color="#f2d5a3" />
-                <stop offset=".9" stop-color="#c69e6a" />
-                <stop offset="1" stop-color="#e4bc83" />
-              </linearGradient>
-              <g id="mark-shape">
-                <path
-                  fill="url(#mark-o)"
-                  d="M243 0c104 0 187 85 187 189s-83 187-186 187S52 293 52 190 141 0 243 0Zm0 14c-86 0-155 79-155 176s70 172 156 172 154-78 154-173S329 14 243 14Z"
-                />
-                <path
-                  fill="url(#mark-stem)"
-                  d="M398 163l27-17c4 14 5 28 5 43v218c0 31 9 41 51 42v11H347v-11c42-1 51-11 51-42Z"
-                />
-                <path
-                  fill="url(#mark-sweep)"
-                  d="M0 267c22 50 56 68 109 60 95-10 181-114 289-170 43-22 85-32 121-30 67 1 112 38 112 91 0 67-56 109-130 109h-71v-14h71c55 0 95-35 95-94 0-46-32-78-78-78-44-2-80 11-116 29-109 56-193 159-291 166C57 343 23 324 0 267Z"
-                />
-              </g>
-            </defs>
-            <use href="#mark-shape" />
-          </svg>
+          <img class="mark" src="/logo-kp.png" alt="" width="27" height="24" />
           KhoaPiano
         </div>
         <div class="files">
@@ -576,14 +534,7 @@
       <dialog id="details" aria-labelledby="aboutTitle">
         <button aria-label="Close" class="close" data-close><i data-lucide="x"></i></button>
         <div class="about-brand">
-          <svg
-            class="mark"
-            viewBox="0 0 632 460"
-            shape-rendering="geometricPrecision"
-            aria-hidden="true"
-          >
-            <use href="#mark-shape" />
-          </svg>
+          <img class="mark" src="/logo-kp.png" alt="" width="27" height="24" />
           <h2 id="aboutTitle">KhoaPiano</h2>
         </div>
         <p class="about-lead">
@@ -612,20 +563,23 @@
             </dd>
           </div>
         </dl>
-        <p class="about-origin">
-          <span>Based on the open-source project</span>
-          <a href="https://github.com/qiao/openpiano" target="_blank" rel="noopener"
-            >OpenPiano (github.com/qiao/openpiano)</a
-          >
-          <span>by Xueqiao Xu (qiao) and the OpenPiano Contributors,</span>
-          <a
-            href="https://github.com/qiao/openpiano/blob/main/LICENSE"
-            target="_blank"
-            rel="noopener"
-            >MIT License</a
-          ><span>.</span>
-          <span>Sound, music and 3D model credits are listed below.</span>
-        </p>
+        <details class="about-origin">
+          <summary>Source code &amp; license</summary>
+          <p>
+            <span>Based on the open-source project</span>
+            <a href="https://github.com/qiao/openpiano" target="_blank" rel="noopener"
+              >OpenPiano (github.com/qiao/openpiano)</a
+            >
+            <span>by Xueqiao Xu (qiao) and the OpenPiano Contributors,</span>
+            <a
+              href="https://github.com/qiao/openpiano/blob/main/LICENSE"
+              target="_blank"
+              rel="noopener"
+              >MIT License</a
+            ><span>.</span>
+            <span>Sound, music and 3D model credits are listed below.</span>
+          </p>
+        </details>
         <section class="about-score" aria-labelledby="detailTitle">
           <span class="about-eyebrow">Current score</span>
           <h3 id="detailTitle">Score</h3>

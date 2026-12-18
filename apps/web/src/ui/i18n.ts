@@ -22,6 +22,7 @@ const WORDS: Record<string, string> = {
   'A 3D upright piano in the browser, prepared by Khoa Music for music lessons. Open any MIDI file, change the tempo, and export the performance as an MP4 video.':
     'Đàn piano đứng 3D chạy ngay trên trình duyệt, do Khoa Music biên soạn cho giờ học âm nhạc. Mở file MIDI bất kỳ, chỉnh tempo và xuất phần trình diễn thành video MP4.',
   'Prepared by': 'Biên soạn',
+  'Source code & license': 'Nguồn gốc & giấy phép',
   'Based on the open-source project': 'Phát triển từ dự án mã nguồn mở',
   'by Xueqiao Xu (qiao) and the OpenPiano Contributors,':
     'của tác giả Xueqiao Xu (qiao) và các cộng tác viên OpenPiano,',
