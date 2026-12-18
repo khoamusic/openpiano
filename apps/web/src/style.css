@@ -2266,11 +2266,9 @@ img.mark {
 /* Practice tools, falling notes and the count-in (khoamusic fork). */
 #falls {
   position: absolute;
-  top: 64px;
-  left: 0;
+  inset: 0;
   width: 100%;
-  /* Low enough that the keys cover the wooden action of the piano. */
-  height: calc(62% - 64px);
+  height: 100%;
   pointer-events: none;
 }
 #falls[hidden],

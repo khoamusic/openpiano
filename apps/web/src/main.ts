@@ -198,7 +198,7 @@ input('fallsToggle').onchange = () => {
   savePractice()
   player.draw()
 }
-player.onFrame = (t) => falls.render(player.playedNotes, t, player.piano.speed)
+player.onFrame = (t) => falls.render(player.playedNotes, t, player.piano.speed, player.shotAt(t))
 window.addEventListener('resize', () => player.draw())
 
 window.addEventListener('popstate', () => {

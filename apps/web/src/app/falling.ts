@@ -8,6 +8,8 @@
  * Every effect is a function of the score time, with no state between frames, so the live overlay
  * and the exported video show the same picture at the same moment.
  */
+import { views } from '@openpiano/motion'
+import type { Angle } from '@openpiano/motion'
 import type { Hand, PlayedNote } from '@openpiano/score'
 
 export interface Rect {
@@ -372,40 +374,73 @@ export function drawFalls(
   ctx.restore()
 }
 
-/** The live overlay above the piano. */
+// Where the 3D keyboard is: 52 white keys of 23.5 mm centred on x = 0, the key tops at y = 24 mm,
+// the front edge at z = 0 and the back edge at z = -150 mm.
+const HALF_WIDTH = 611
+const KEY_TOP = 24
+const KEY_BACK = -150
+/** Cameras that face the keyboard. The other cameras see it at a slant. */
+const FRONTAL = new Set<Angle>(['pov', 'intimate'])
+
+/** The point of the 16:9 picture, from 0 to 1, where a camera sees a point of the piano. */
+function project(angle: Angle, [px, py, pz]: [number, number, number]): [number, number] {
+  const [eye, look, fov] = views[angle] as unknown as [number[], number[], number]
+  const f = [look[0]! - eye[0]!, look[1]! - eye[1]!, look[2]! - eye[2]!]
+  const fl = Math.hypot(f[0]!, f[1]!, f[2]!)
+  const fx = f[0]! / fl
+  const fy = f[1]! / fl
+  const fz = f[2]! / fl
+  // Right = forward × up, up = right × forward, with the world up along y.
+  const rl = Math.hypot(fz, fx)
+  const rx = -fz / rl
+  const rz = fx / rl
+  const ux = -rz * fy
+  const uy = rz * fx - rx * fz
+  const uz = rx * fy
+  const dx = px - eye[0]!
+  const dy = py - eye[1]!
+  const dz = pz - eye[2]!
+  const depth = dx * fx + dy * fy + dz * fz
+  const tan = Math.tan((fov * Math.PI) / 360)
+  const nx = (dx * rx + dz * rz) / (depth * tan * (16 / 9))
+  const ny = (dx * ux + dy * uy + dz * uz) / (depth * tan)
+  return [(nx + 1) / 2, (1 - ny) / 2]
+}
+
+/**
+ * The rectangle for the falling notes inside the picture `scene`, below `top`.
+ *
+ * With a camera that faces the keyboard, the drawn keyboard sits on the back edge of the 3D
+ * keyboard and has its width, so every bar falls onto its own key. With a slanted camera the notes
+ * stay above the whole keyboard. Returns undefined when there is too little room.
+ */
+export function fallsRect(angle: Angle, scale: number, scene: Rect, top: number): Rect | undefined {
+  const zoom = ([u, v]: [number, number]): [number, number] => [
+    0.5 + (u - 0.5) * scale,
+    0.5 + (v - 0.5) * scale,
+  ]
+  const left = zoom(project(angle, [-HALF_WIDTH, KEY_TOP, KEY_BACK]))
+  const right = zoom(project(angle, [HALF_WIDTH, KEY_TOP, KEY_BACK]))
+  let x = scene.x
+  let w = scene.w
+  let bottom: number
+  if (FRONTAL.has(angle)) {
+    x = scene.x + left[0] * scene.w
+    w = (right[0] - left[0]) * scene.w
+    bottom = scene.y + left[1] * scene.h
+  } else {
+    // Leave room above the highest key for the hands.
+    bottom = scene.y + (Math.min(left[1], right[1]) - 0.09) * scene.h
+  }
+  const h = bottom - top
+  if (h < scene.h * 0.18) return undefined
+  return { x, y: top, w, h }
+}
+
+/** The live overlay above the piano. It covers the whole screen area under the header. */
 export function createFallsOverlay(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
   let shown = false
-
-  function fit() {
-    const scene = canvas.parentElement?.querySelector('#scene')
-    const box = canvas.parentElement?.getBoundingClientRect()
-    const art = scene?.getBoundingClientRect()
-    if (box && art) {
-      // As wide as the picture of the piano, never wider than the window.
-      const left = Math.max(art.left, box.left) - box.left
-      const right = Math.min(art.right, box.right) - box.left
-      canvas.style.left = Math.round(left) + 'px'
-      canvas.style.width = Math.round(right - left) + 'px'
-    }
-    if (box && art && art.top - box.top > 80) {
-      // On a tall screen the piano sits in the middle: put the notes in the space above it,
-      // clear of the header, reaching a little into the top of the picture.
-      const offset = Math.max(0, 64 - box.top)
-      canvas.style.top = offset + 'px'
-      canvas.style.height = Math.round(art.top - box.top - offset + art.height * 0.2) + 'px'
-    } else {
-      canvas.style.top = ''
-      canvas.style.height = ''
-    }
-    const ratio = Math.min(devicePixelRatio || 1, 2)
-    const w = Math.round(canvas.clientWidth * ratio)
-    const h = Math.round(canvas.clientHeight * ratio)
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w
-      canvas.height = h
-    }
-  }
 
   return {
     get shown() {
@@ -416,11 +451,34 @@ export function createFallsOverlay(canvas: HTMLCanvasElement) {
       canvas.hidden = !value
       if (!value) ctx.clearRect(0, 0, canvas.width, canvas.height)
     },
-    render(notes: readonly PlayedNote[], t: number, speed: number) {
+    render(
+      notes: readonly PlayedNote[],
+      t: number,
+      speed: number,
+      shot: { angle: Angle; scale: number } | undefined,
+    ) {
       if (!shown) return
-      fit()
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      drawFalls(ctx, { x: 0, y: 0, w: canvas.width, h: canvas.height }, notes, t, speed)
+      const ratio = Math.min(devicePixelRatio || 1, 2)
+      const box = canvas.getBoundingClientRect()
+      const w = Math.round(box.width * ratio)
+      const h = Math.round(box.height * ratio)
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      ctx.clearRect(0, 0, w, h)
+      const art = canvas.parentElement?.querySelector('#scene')?.getBoundingClientRect()
+      if (!art || !shot) return
+      // The header floats over the top 64 pixels of the window.
+      const top = Math.max(0, 64 - box.top)
+      const scene = {
+        x: (art.left - box.left) * ratio,
+        y: (art.top - box.top) * ratio,
+        w: art.width * ratio,
+        h: art.height * ratio,
+      }
+      const rect = fallsRect(shot.angle, shot.scale, scene, top * ratio)
+      if (rect) drawFalls(ctx, rect, notes, t, speed)
     },
   }
 }

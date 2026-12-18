@@ -160,6 +160,10 @@ export class PlayerController {
   get playedNotes(): readonly PlayedNote[] {
     return this.playedShown
   }
+  /** The camera angle and zoom that the stage shows at score time `t`. */
+  shotAt(t: number) {
+    return this.stageInstance?.shotAt(t, this.currentView)
+  }
   get handPart(): HandPart {
     return this.part
   }

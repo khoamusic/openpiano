@@ -88,6 +88,8 @@ export interface Stage {
   /** The time in milliseconds until the live blend ends, or 0 when no blend is in progress. */
   readonly transitionLeft: number
   frame(t: number, view: View, shutter?: number): void
+  /** The camera angle and the slow zoom at time `t` for `view` (khoamusic fork). */
+  shotAt(t: number, view: View): { angle: Angle; scale: number }
   /** Show or hide the performer. The keys and the action move in the two cases. */
   showHands(visible: boolean): void
   size(w: number, h: number): void
@@ -475,6 +477,11 @@ export async function createStage(
       hands = visible
       u.uHands.value = visible
       figure.scene.visible = visible
+    },
+    shotAt(t, view) {
+      if (!director) return { angle: view === 'auto' ? 'treble' : view, scale: 1 }
+      const cut = director.at(t, view)
+      return { angle: plates.has(cut.angle) ? cut.angle : 'treble', scale: cut.scale }
     },
     frame(t, view, shutter = 0) {
       const cut = director.at(t, view)

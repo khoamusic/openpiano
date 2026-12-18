@@ -12,7 +12,7 @@ import type { Piano } from '@openpiano/audio'
 import type { View } from '@openpiano/motion'
 import type { Piece } from '@openpiano/score'
 import type { Stage } from '@openpiano/stage'
-import { drawFalls } from './falling'
+import { drawFalls, fallsRect } from './falling'
 import type { PlayedNote } from '@openpiano/score'
 
 export interface RenderJob {
@@ -199,7 +199,9 @@ export async function makeMovie(job: RenderJob) {
     if (!portrait) {
       ctx.drawImage(scene, 0, 0, outW, outH)
       if (overlay.falls) {
-        drawFalls(ctx, { x: 0, y: 0, w: outW, h: outH * 0.6 }, overlay.falls, t, speed)
+        const shot = stage.shotAt(t, job.view)
+        const rect = fallsRect(shot.angle, shot.scale, { x: 0, y: 0, w: outW, h: outH }, 0)
+        if (rect) drawFalls(ctx, rect, overlay.falls, t, speed)
       }
       if (overlay.logo || overlay.brand) {
         ctx.save()
