@@ -110,7 +110,6 @@ const WORDS: Record<string, string> = {
   '48 kHz lossless Salamander Grand': 'Đàn Salamander Grand 48 kHz không nén',
   'Biomechanical fingering & 88-key action': 'Ngón tay mô phỏng thật & bộ máy 88 phím',
   '100% local MIDI, zero uploads': 'MIDI xử lý 100% trên máy, không tải lên',
-  'WebMCP & Model Context Protocol': 'WebMCP & Model Context Protocol',
   'Current score': 'Bản nhạc hiện tại',
   Score: 'Bản nhạc',
   'Music credits': 'Nguồn bản nhạc',
@@ -216,7 +215,8 @@ function applyText(node: Text) {
   if (skipped(node)) return
   const memo = textMemo.get(node)
   if (lang === 'en') {
-    if (memo && node.data === memo.vi) node.data = memo.en
+    // Write only real changes: writing the same text would wake the observer again.
+    if (memo && node.data === memo.vi && memo.en !== memo.vi) node.data = memo.en
     return
   }
   if (memo && node.data === memo.vi) return
@@ -225,6 +225,7 @@ function applyText(node: Text) {
   const lead = node.data.match(/^\s*/)![0]
   const trail = node.data.match(/\s*$/)![0]
   const vi = lead + out + trail
+  if (vi === node.data) return
   textMemo.set(node, { en: node.data, vi })
   node.data = vi
 }
@@ -237,12 +238,12 @@ function applyAttributes(element: Element) {
     let memos = attrMemo.get(element)
     const memo = memos?.get(name)
     if (lang === 'en') {
-      if (memo && value === memo.vi) element.setAttribute(name, memo.en)
+      if (memo && value === memo.vi && memo.en !== memo.vi) element.setAttribute(name, memo.en)
       continue
     }
     if (memo && value === memo.vi) continue
     const out = translate(value)
-    if (!out) continue
+    if (!out || out === value) continue
     if (!memos) attrMemo.set(element, (memos = new Map()))
     memos.set(name, { en: value, vi: out })
     element.setAttribute(name, out)
