@@ -82,10 +82,11 @@ export function sheetBand(scene: Box, box: { w: number }, top: number): Box {
 
 export function createSheetView(root: HTMLElement, onChange?: () => void) {
   root.innerHTML = `
-    <div class="sheet-window"><div class="sheet-music"></div><div class="sheet-head"></div></div>
+    <div class="sheet-window"><div class="sheet-music"><div class="sheet-score"></div><div class="sheet-head"></div></div></div>
     <p class="sheet-empty">Open a MusicXML file (MuseScore: File → Export → MusicXML) to show the sheet music.</p>`
-  const view = root.querySelector<HTMLElement>('.sheet-window')!
+  // The score and the playhead move together, so a new line slides in with its playhead.
   const music = root.querySelector<HTMLElement>('.sheet-music')!
+  const scoreEl = root.querySelector<HTMLElement>('.sheet-score')!
   const head = root.querySelector<HTMLElement>('.sheet-head')!
 
   let osmd: OpenSheetMusicDisplay | undefined
@@ -95,7 +96,6 @@ export function createSheetView(root: HTMLElement, onChange?: () => void) {
   let shown = false
   let lit = new Set<Head>()
   let line = -1
-  let swap = 0
   let relayout = 0
   let wanted = { w: 0, h: 0 }
 
@@ -308,15 +308,17 @@ export function createSheetView(root: HTMLElement, onChange?: () => void) {
   function render(width: number, height: number): Layout {
     const o = osmd!
     const inner = width - PAD_X * 2
+    // About 250 pixels a bar: six bars on a wide screen.
     o.EngravingRules.RenderXMeasuresPerLineAkaSystem = Math.max(
       2,
-      Math.min(5, Math.floor(inner / 300)),
+      Math.min(7, Math.floor(inner / 250)),
     )
-    // A wide gap keeps the next line out of the band.
-    o.EngravingRules.MinimumDistanceBetweenSystems = 40
+    // A gap wide enough to keep the next line out of the band, short enough for a quick slide.
+    o.EngravingRules.MinimumDistanceBetweenSystems = 20
     o.EngravingRules.NewSystemAtXMLNewSystemAttribute = false
     o.EngravingRules.NewPageAtXMLNewPageAttribute = false
     music.style.width = inner + 'px'
+    scoreEl.style.width = inner + 'px'
     const draw = (zoom: number) => {
       o.Zoom = zoom
       o.render()
@@ -436,7 +438,7 @@ export function createSheetView(root: HTMLElement, onChange?: () => void) {
     async load(file: File): Promise<MidiScore & { composer: string }> {
       const { OpenSheetMusicDisplay } = await import('opensheetmusicdisplay')
       this.clear()
-      osmd ??= new OpenSheetMusicDisplay(music, {
+      osmd ??= new OpenSheetMusicDisplay(scoreEl, {
         autoResize: false,
         backend: 'svg',
         drawTitle: false,
@@ -486,22 +488,14 @@ export function createSheetView(root: HTMLElement, onChange?: () => void) {
       if (!ln) return
       const y = shift(l, p.line, band.h)
       if (p.line !== line) {
-        // The next line fades in.
-        const first = line < 0
+        // The next line slides up into the band. The first line, or a jump, appears at once.
+        const jump = line < 0 || Math.abs(p.line - line) > 1
         line = p.line
-        clearTimeout(swap)
-        if (first) {
-          music.style.transform = `translateY(${y}px)`
-          view.classList.remove('turning')
-        } else {
-          view.classList.add('turning')
-          swap = window.setTimeout(() => {
-            music.style.transform = `translateY(${y}px)`
-            view.classList.remove('turning')
-          }, 150)
-        }
+        music.classList.toggle('instant', jump)
+        music.style.transform = `translateY(${y}px)`
+        if (jump) void music.offsetWidth
       }
-      head.style.transform = `translate(${PAD_X + p.x}px, ${y + ln.staffTop - 6}px)`
+      head.style.transform = `translate(${p.x}px, ${ln.staffTop - 6}px)`
       head.style.height = ln.staffBottom - ln.staffTop + 12 + 'px'
       // Light the notes that sound now.
       const now = sounding(p.i, t)
@@ -521,7 +515,7 @@ export function createSheetView(root: HTMLElement, onChange?: () => void) {
       root.hidden = false
       root.style.visibility = 'hidden'
       const l = render(width, height)
-      const svg = music.querySelector('svg')!
+      const svg = scoreEl.querySelector('svg')!
       const origin = svg.getBoundingClientRect()
       const svgW = svg.width.baseVal.value || origin.width
       const svgH = svg.height.baseVal.value || origin.height

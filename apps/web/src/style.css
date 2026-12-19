@@ -2443,14 +2443,11 @@ dialog label.check {
   position: absolute;
   left: 18px;
   top: 0;
-  transition: opacity 0.15s ease;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
-.sheet-window.turning .sheet-music,
-.sheet-window.turning .sheet-head {
-  opacity: 0;
-}
-.sheet-head {
-  transition: opacity 0.15s ease;
+.sheet-music.instant {
+  transition: none;
 }
 .sheet-music svg {
   /* The app sizes icon SVGs; the music keeps the size OSMD gives it. */
