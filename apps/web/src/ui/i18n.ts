@@ -56,6 +56,7 @@ const WORDS: Record<string, string> = {
   'Sheet music': 'Bản nhạc',
   Nothing: 'Không',
   'Show above the piano': 'Hiện phía trên đàn',
+  'Above the piano': 'Phía trên đàn',
   'Open a MusicXML file (MuseScore: File → Export → MusicXML) to show the sheet music.':
     'Mở file MusicXML (trong MuseScore: File → Export → MusicXML) để hiện bản nhạc.',
   'This sheet has no notes to play.': 'Bản nhạc này không có nốt nào để đàn.',

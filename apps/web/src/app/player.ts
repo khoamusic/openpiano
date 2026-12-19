@@ -84,6 +84,23 @@ export class PlayerController {
   onFrame: ((t: number) => void) | undefined
   /** Reads a MusicXML file into a score and its composer (khoamusic fork). */
   sheetLoader: ((file: File) => Promise<MidiScore & { composer?: string }>) | undefined
+  /** Draws the sheet into exported videos (khoamusic fork). */
+  sheetVideo:
+    | ((
+        width: number,
+        height: number,
+      ) => Promise<
+        | {
+            draw: (
+              ctx: CanvasRenderingContext2D,
+              rect: { x: number; y: number; w: number; h: number },
+              t: number,
+            ) => void
+            done: () => void
+          }
+        | undefined
+      >)
+    | undefined
   private sheetLoaded = false
 
   constructor(deps: PlayerDeps) {

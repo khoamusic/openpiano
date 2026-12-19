@@ -211,6 +211,7 @@ const setDisplayRadio = createRadioGroup<Display>(
 )
 setDisplay(display)
 setDisplayRadio(display)
+player.sheetVideo = (width, height) => sheet.video(width, height)
 player.sheetLoader = async (file) => {
   const score = await sheet.load(file)
   // A sheet is what the teacher opened it for: show it.
@@ -218,12 +219,12 @@ player.sheetLoader = async (file) => {
     setDisplay('sheet')
     setDisplayRadio('sheet')
   }
-  return { ...score, composer: sheet.composer }
+  return score
 }
 player.onFrame = (t) => {
   const shot = player.shotAt(t)
   falls.render(player.playedNotes, t, player.piano.speed, shot)
-  sheet.render(t, shot, el('screen'), player.playing)
+  sheet.render(t, el('screen'))
 }
 window.addEventListener('resize', () => player.draw())
 

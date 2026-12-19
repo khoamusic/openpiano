@@ -29,8 +29,12 @@ export function bindExportDialog(player: PlayerController, chrome: Chrome): HTML
       player.piano.speed +
       '× · ' +
       (player.piano.volume ? 'Stereo' : 'Muted')
-    // The video shows falling notes when the screen shows them.
-    el<HTMLInputElement>('optFalls').checked = !el('falls').hidden
+    // The video shows what the screen shows above the piano.
+    const show = el<HTMLSelectElement>('optShow')
+    const sheetOption = show.querySelector<HTMLOptionElement>('option[value=sheet]')!
+    sheetOption.disabled = !player.hasSheet
+    show.value =
+      !el('sheet').hidden && player.hasSheet ? 'sheet' : !el('falls').hidden ? 'falls' : 'off'
     movieDialog.showModal()
   }
 
@@ -71,8 +75,17 @@ export function bindExportDialog(player: PlayerController, chrome: Chrome): HTML
       title: { name: score.title || player.label, composer: player.composer },
       titleCard: el<HTMLInputElement>('optTitle').checked,
       ...(withLogo && logo.naturalWidth ? { logo, brand: 'Khoa Music' } : {}),
-      ...(el<HTMLInputElement>('optFalls').checked ? { falls: player.playedNotes } : {}),
+      ...(el<HTMLSelectElement>('optShow').value === 'falls' ? { falls: player.playedNotes } : {}),
     }
+    // The sheet is laid out again for the size of the video.
+    const sheetBand = portrait
+      ? { w: Math.round((width * 9) / 16) * 0.94, h: width * 0.27 }
+      : { w: width * 0.94, h: ((width * 9) / 16) * 0.3 }
+    const sheetVideo =
+      el<HTMLSelectElement>('optShow').value === 'sheet' && player.sheetVideo
+        ? await player.sheetVideo(Math.round(sheetBand.w), Math.round(sheetBand.h))
+        : undefined
+    if (sheetVideo) Object.assign(overlay, { sheet: sheetVideo.draw })
 
     cancel = new AbortController()
     const signal = cancel.signal
@@ -124,6 +137,7 @@ export function bindExportDialog(player: PlayerController, chrome: Chrome): HTML
       }
       movieDialog.close()
     } finally {
+      sheetVideo?.done()
       cancel = undefined
       player.setRendering(false)
     }

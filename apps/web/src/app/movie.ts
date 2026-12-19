@@ -46,6 +46,12 @@ export interface Overlay {
   brand?: string
   /** Falling notes above the piano. */
   falls?: readonly PlayedNote[]
+  /** Draws the sheet music band at time `t`. */
+  sheet?: (
+    ctx: CanvasRenderingContext2D,
+    rect: { x: number; y: number; w: number; h: number },
+    t: number,
+  ) => void
 }
 
 const SERIF = "'Newsreader', 'Iowan Old Style', Georgia, serif"
@@ -198,6 +204,9 @@ export async function makeMovie(job: RenderJob) {
     ctx.fillRect(0, 0, outW, outH)
     if (!portrait) {
       ctx.drawImage(scene, 0, 0, outW, outH)
+      if (overlay.sheet) {
+        overlay.sheet(ctx, { x: outW * 0.03, y: outH * 0.025, w: outW * 0.94, h: outH * 0.3 }, t)
+      }
       if (overlay.falls) {
         const shot = stage.shotAt(t, job.view)
         const rect = fallsRect(shot.angle, shot.scale, { x: 0, y: 0, w: outW, h: outH }, 0)
@@ -221,8 +230,16 @@ export async function makeMovie(job: RenderJob) {
       // Top: title. Middle: falling notes. Then the piano. Bottom: brand.
       const head = Math.round(outH * 0.12)
       const fallsH = overlay.falls ? Math.round(outH * 0.4) : 0
-      const sceneY = overlay.falls ? head + fallsH : Math.round((outH - stageH) / 2)
+      const sheetH = overlay.sheet ? Math.round(outH * 0.27) : 0
+      const sceneY = overlay.falls
+        ? head + fallsH
+        : overlay.sheet
+          ? head + sheetH + Math.round(outH * 0.04)
+          : Math.round((outH - stageH) / 2)
       ctx.drawImage(scene, 0, sceneY, outW, stageH)
+      if (overlay.sheet) {
+        overlay.sheet(ctx, { x: outW * 0.03, y: head, w: outW * 0.94, h: sheetH }, t)
+      }
       if (overlay.falls) {
         drawFalls(ctx, { x: 0, y: head, w: outW, h: fallsH }, overlay.falls, t, speed, false)
       }
