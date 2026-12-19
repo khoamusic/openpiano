@@ -99,6 +99,20 @@ export function createSheetView(root: HTMLElement, onChange?: () => void) {
   let relayout = 0
   let wanted = { w: 0, h: 0 }
 
+  /** How long a note sounds (share of its written length) and how much louder, from its marks. */
+  function articulation(marks: number[]) {
+    // OSMD ArticulationEnum: accent 0, strongaccent 1, marcatoup 3, marcatodown 4, staccato 6,
+    // staccatissimo 7, spiccato 8, tenuto 9, detachedlegato 25.
+    const has = (...kinds: number[]) => kinds.some((k) => marks.includes(k))
+    let share = LEGATO
+    if (has(6)) share = 0.42
+    if (has(7, 8)) share = 0.28
+    if (has(25)) share = 0.7
+    if (has(9) && !has(6, 7, 8)) share = 1
+    const accent = has(1, 3, 4) ? 0.16 : has(0) ? 0.1 : 0
+    return { share, accent, short: has(6, 7, 8) }
+  }
+
   function handOf(staff: number, staves: number): Hand {
     // With two or more staves, the lowest staff is the left hand.
     return staves > 1 && staff === staves - 1 ? 'left' : 'right'
@@ -218,18 +232,22 @@ export function createSheetView(root: HTMLElement, onChange?: () => void) {
           }
           continue
         }
+        const touch = articulation(entry.Articulations?.map((a) => a.articulationEnum) ?? [])
         for (const note of playing) {
           const tie = note.NoteTie
           // A note tied from an earlier one is already sounding.
           if (tie && tie.StartNote !== note) continue
           const length = (tie ? tie.Duration : note.Length).RealValue * perWhole
           const staff = note.ParentStaff?.idInMusicSheet ?? 0
+          // Staccato under a slur is portato: shorter than legato, longer than staccato.
+          const share =
+            touch.short && note.NoteSlurs?.length ? Math.max(touch.share, 0.62) : touch.share
           notes.push({
             id: 0,
             pitch: note.halfTone + 12,
             time: seconds,
-            duration: Math.max(0.05, length * LEGATO),
-            velocity,
+            duration: Math.max(0.06, length * share),
+            velocity: Math.min(1, velocity + touch.accent),
             track: staff,
             channel: 0,
           })

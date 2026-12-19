@@ -3,7 +3,7 @@ import type { Part } from './hands'
 import type { Pose, Touch } from './pose'
 import { compatible, insideLimits, poses, spanEffort } from './pose'
 import { motion } from './motion'
-import { runFingers } from './runs'
+import { repeatFingers, runFingers } from './runs'
 
 interface Path {
   pose: Pose
@@ -63,6 +63,9 @@ function advance(paths: Path[], pose: Pose): Path[] {
 export function assign(hand: Hand, parts: Part[], other: Part[]): PlayedNote[] {
   const limits = insideLimits(parts, other, hand)
   const preferred = runFingers(hand, parts)
+  // Repeated notes change fingers (khoamusic fork).
+  const repeats = repeatFingers(hand, parts)
+  for (let i = 0; i < parts.length; i++) preferred[i] ||= repeats[i]!
   let paths: Path[] = []
   for (let i = 0; i < parts.length; i++) {
     const next = poses(parts[i], hand, limits[i])

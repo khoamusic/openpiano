@@ -21,9 +21,17 @@ test('Chords use a stable shape with no crossing', () => {
   assert.equal(digits(line([[48, 55, 60]]), true), '521')
 })
 
-test('A fast repeated note uses a rotation of strong fingers', () => {
-  assert.match(digits(line(Array(9).fill(60), 0.09)), /^(321|213|132)\1\1$/)
-  assert.match(digits(line(Array(9).fill(60), 0.3)), /^([123])\1{8}$/)
+test('A stream of repeated notes alternates two fingers (khoamusic fork)', () => {
+  assert.equal(digits(line(Array(9).fill(60), 0.09)), '121212121')
+  assert.equal(digits(line(Array(9).fill(60), 0.3)), '121212121')
+  // Notes a whole second apart are separate strikes: one finger is fine.
+  assert.match(digits(line(Array(4).fill(60), 1)), /^([123])\1{3}$/)
+})
+
+test('Short groups of repeated notes walk across the fingers (khoamusic fork)', () => {
+  assert.equal(digits(line([74, 74, 74, 74, 76], 0.25)), '54323')
+  assert.equal(digits(line([67, 67, 67, 65], 0.25)), '2343')
+  assert.equal(digits(line([71, 71, 70, 70, 69, 69], 0.2)), '232323')
 })
 
 test('A trill stays under two fingers', () => {

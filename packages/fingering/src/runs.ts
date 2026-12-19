@@ -99,3 +99,58 @@ export function runFingers(hand: Hand, parts: Part[]): number[] {
   }
   return result
 }
+
+/**
+ * Finger changes on repeated notes (khoamusic fork).
+ *
+ * A pianist changes fingers on a key struck again and again: two strikes 2-3, three strikes
+ * 4-3-2, four strikes 5-4-3-2, and a longer stream alternates 1-2. The fingers walk toward the
+ * side of the next note, so the hand ends ready for it. These are preferences: the planner still
+ * weighs them against the reach of the notes around them.
+ */
+const REPEAT_GAP = 0.8
+
+export function repeatFingers(hand: Hand, parts: Part[]): number[] {
+  const result = new Array<number>(parts.length).fill(0)
+  const single = (i: number) => parts[i]?.notes.length === 1
+  for (let first = 0; first < parts.length;) {
+    if (!single(first)) {
+      first++
+      continue
+    }
+    const pitch = parts[first].notes[0].pitch
+    let last = first
+    while (
+      single(last + 1) &&
+      parts[last + 1].notes[0].pitch === pitch &&
+      parts[last + 1].time - parts[last].time <= REPEAT_GAP
+    ) {
+      last++
+    }
+    const count = last - first + 1
+    if (count >= 2) {
+      // The finger number that moves toward the next note: +1 or -1.
+      const next = parts[last + 1]?.notes
+      const before = parts[first - 1]?.notes
+      const target = next?.length
+        ? next[0].pitch
+        : before?.length
+          ? 2 * pitch - before[0].pitch
+          : pitch + side(hand)
+      const toward = Math.sign(target - pitch || side(hand)) * side(hand)
+      // End on the finger farthest from the next note, so the hand can reach it.
+      const walk =
+        count === 2 ? [2, 3] : count === 3 ? [2, 3, 4] : count === 4 ? [2, 3, 4, 5] : undefined
+      for (let i = 0; i < count; i++) {
+        if (walk) {
+          // Walking toward the next note means ending on a low finger: 5-4-3-2.
+          result[first + i] = toward > 0 ? walk[count - 1 - i] : walk[i]
+        } else {
+          result[first + i] = i % 2 ? 2 : 1
+        }
+      }
+    }
+    first = last + 1
+  }
+  return result
+}
