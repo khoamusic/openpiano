@@ -108,6 +108,42 @@ function sprite(hand: Hand) {
   return canvas
 }
 
+/**
+ * A beam of light above a held key, one per hand, drawn once. It fades both upward and toward
+ * its sides, brightest along the middle, so it has no hard edges.
+ */
+const beams = new Map<Hand, HTMLCanvasElement>()
+function beamSprite(hand: Hand) {
+  let canvas = beams.get(hand)
+  if (canvas) return canvas
+  const W = 64
+  const H = 128
+  canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')!
+  const [r, g, b] = PALETTE[hand].rgb
+  const image = ctx.createImageData(W, H)
+  for (let yy = 0; yy < H; yy++) {
+    // 0 at the top, 1 at the key; eased so the light gathers near the key.
+    const v = (yy / (H - 1)) ** 1.6
+    for (let xx = 0; xx < W; xx++) {
+      const u = (xx + 0.5) / W - 0.5
+      // A bell across the width: full in the middle, nothing at the sides.
+      const across = Math.exp(-((u / 0.2) ** 2))
+      const a = v * across
+      const i = (yy * W + xx) * 4
+      image.data[i] = r
+      image.data[i + 1] = g
+      image.data[i + 2] = b
+      image.data[i + 3] = Math.round(255 * a)
+    }
+  }
+  ctx.putImageData(image, 0, 0)
+  beams.set(hand, canvas)
+  return canvas
+}
+
 function rounded(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -215,14 +251,11 @@ export function drawFalls(
   ctx.globalCompositeOperation = 'lighter'
   for (const note of pressed.values()) {
     const key = keys[note.pitch]!
-    const [r, g, b] = PALETTE[note.hand].rgb
     const cx = x + key.x + key.w / 2
     const beamH = fallH * 0.55
-    const beam = ctx.createLinearGradient(0, lineY - beamH, 0, lineY)
-    beam.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`)
-    beam.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.32)`)
-    ctx.fillStyle = beam
-    ctx.fillRect(cx - key.w * 0.9, lineY - beamH, key.w * 1.8, beamH)
+    // The beam fades upward and toward its sides, so it shows no edges.
+    ctx.globalAlpha = 0.4
+    ctx.drawImage(beamSprite(note.hand), cx - key.w * 1.3, lineY - beamH, key.w * 2.6, beamH)
     const since = (t - note.time) / speed
     const flash = Math.max(0, 1 - since / 0.35)
     const size = white * (2.2 + 3.2 * flash)
