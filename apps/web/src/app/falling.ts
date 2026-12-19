@@ -296,9 +296,16 @@ export function drawFalls(
     // The front lip shows the thickness of the key.
     ctx.fillStyle = down ? 'rgba(0, 0, 0, 0.25)' : 'rgba(120, 100, 75, 0.35)'
     ctx.fillRect(kx, keyY + keyH - lip, kw, lip * (down ? 0.5 : 1))
-    // A gloss along the top of the key.
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)'
-    ctx.fillRect(kx + kw * 0.12, keyY + sink + keyH * 0.08, kw * 0.18, keyH * 0.55)
+    // A soft gloss near the top of a resting key. It fades out before the end of the black
+    // keys, so no hard edge shows below them; a lit key is already bright enough.
+    if (!down) {
+      const top = keyY + keyH * 0.08
+      const gloss = ctx.createLinearGradient(0, top, 0, top + keyH * 0.45)
+      gloss.addColorStop(0, 'rgba(255, 255, 255, 0.5)')
+      gloss.addColorStop(1, 'rgba(255, 255, 255, 0)')
+      ctx.fillStyle = gloss
+      ctx.fillRect(kx + kw * 0.12, top, kw * 0.18, keyH * 0.45)
+    }
   }
 
   // Black keys: glossy ebony with a bevel, a light edge and a shadow on the white keys.
